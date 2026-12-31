@@ -4,6 +4,7 @@ CFLAGS := -std=gnu11 -O2 -Wall -Wextra -Werror
 verify: build/firmware.elf build/board
 	avr-size $<
 	build/board $< > build/board.log
+	build/board $< --boundary >> build/board.log
 	grep -E '^(IRQ|PASS)' build/board.log > build/summary.txt
 	cat build/summary.txt
 

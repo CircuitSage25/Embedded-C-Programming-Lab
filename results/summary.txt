@@ -1,3 +1,5 @@
 IRQ edges 10, timer ticks 44, heartbeat edges 4, LED transitions 2
 PASS 16 MHz ATmega328P, GPIO, 1 ms timer and external interrupt
 PASS short tap rejected, LED toggled at ticks 12 and 33, final LED low
+PASS four vs five samples, release rearming and 200 us bounce
+PASS LED transitions at ticks 12, 32 and 45 over 48 timer ticks

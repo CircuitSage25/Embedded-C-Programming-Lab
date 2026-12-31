@@ -46,6 +46,8 @@ The harness checks direction registers, the pull-up, 10 input interrupt edges, 4
 
 A local avr-gcc 14.2 build used 402 bytes of text, 2 bytes of initialized data and 3 bytes of BSS. `avr-size` reports the sizes for your build. [The test harness](tests/board.c) drives actual simulated pins rather than calling interrupt handlers directly.
 
+The second simavr run tests the exact debounce threshold. Four low samples are rejected, five are accepted and four high samples cannot rearm a held press. A 200 µs release between ticks resets qualification through INT0. Inspect this run in `build/boundary.vcd`.
+
 <details>
 <summary>Measured regression output</summary>
 
@@ -53,6 +55,8 @@ A local avr-gcc 14.2 build used 402 bytes of text, 2 bytes of initialized data a
 IRQ edges 10, timer ticks 44, heartbeat edges 4, LED transitions 2
 PASS 16 MHz ATmega328P, GPIO, 1 ms timer and external interrupt
 PASS short tap rejected, LED toggled at ticks 12 and 33, final LED low
+PASS four vs five samples, release rearming and 200 us bounce
+PASS LED transitions at ticks 12, 32 and 45 over 48 timer ticks
 ```
 
 </details>

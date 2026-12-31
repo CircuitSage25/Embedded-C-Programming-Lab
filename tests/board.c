@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <string.h>
 #include <simavr/sim_avr.h>
 #include <simavr/sim_elf.h>
 #include <simavr/avr_ioport.h>
@@ -45,12 +46,14 @@ int main(int argc, char **argv)
 {
     elf_firmware_t fw = {0};
     avr_vcd_t vcd;
-    check(argc == 2 && elf_read_firmware(argv[1], &fw) == 0, "load ELF");
+    const int boundary = argc == 3 && strcmp(argv[2], "--boundary") == 0;
+    check((argc == 2 || boundary) && elf_read_firmware(argv[1], &fw) == 0, "load ELF");
     mcu = avr_make_mcu_by_name("atmega328p");
     check(mcu && avr_init(mcu) == 0, "initialize AVR");
     mcu->frequency = 16000000;
     avr_load_firmware(mcu, &fw);
-    check(avr_vcd_init(mcu, "build/trace.vcd", &vcd, 100) == 0, "init VCD");
+    const char *trace = boundary ? "build/boundary.vcd" : "build/trace.vcd";
+    check(avr_vcd_init(mcu, trace, &vcd, 100) == 0, "init VCD");
     button = avr_io_getirq(mcu, AVR_IOCTL_IOPORT_GETIRQ('D'), 2);
     check(button && avr_vcd_add_signal(&vcd, button, 1, "PD2_button_n") == 0, "PD2");
     unsigned pins[] = {0, 1, 2, 5};
@@ -68,6 +71,32 @@ int main(int argc, char **argv)
     avr_ioctl(mcu, AVR_IOCTL_IOPORT_GETSTATE('D'), &d);
     check(b.ddr == 0x27 && !(d.ddr & 4) && (d.port & 4), "direction or pull-up");
 
+    if (boundary) {
+        // The four-sample release is too short to rearm. The last pair of
+        // edges is entirely between samples 40 and 41 and must restart INT0.
+        static const unsigned changes[] = {
+            2200, 6200, 7200, 12200, 16200, 22200, 27200, 32200,
+            37200, 40200, 40400
+        };
+        static const unsigned accepted[] = {12, 32, 45};
+        for (unsigned i = 0; i < sizeof(changes)/sizeof(changes[0]); i++) {
+            advance(changes[i]);
+            avr_raise_irq(button, i & 1);
+        }
+        advance(48500);
+        avr_vcd_stop(&vcd);
+        avr_vcd_close(&vcd);
+        check(edges[0] == 11 && edges[1] == 48, "boundary interrupt count");
+        check(edges[5] == 3 && level[5], "debounce threshold or release");
+        for (unsigned i = 0; i < 3; i++)
+            check(stamp[5][i] - stamp[1][accepted[i]-1] < 128,
+                  "incorrect qualification time");
+        puts("PASS four vs five samples, release rearming and 200 us bounce");
+        puts("PASS LED transitions at ticks 12, 32 and 45 over 48 timer ticks");
+        avr_terminate(mcu);
+        return 0;
+    }
+
     // One short tap, a bouncing press, a false release, then a clean press.
     static const unsigned times[] = {2200, 3700, 6200, 6700, 7200, 14200,
                                      15600, 21200, 28200, 36200};
@@ -81,6 +110,8 @@ int main(int argc, char **argv)
     printf("IRQ edges %u, timer ticks %u, heartbeat edges %u, LED transitions %u\n",
            edges[0], edges[1], edges[2], edges[5]);
     check(edges[0] == 10, "INT0 change count");
+    for (unsigned i = 0; i < edges[0]; i++)
+        check(stamp[0][i] - 16ULL * times[i] <= 160, "INT0 marker exceeds 10 us");
     check(edges[1] == 44 && edges[2] == 4, "timer or heartbeat");
     for (unsigned i = 1; i < edges[1]; i++) {
         uint64_t dt = stamp[1][i] - stamp[1][i-1];
