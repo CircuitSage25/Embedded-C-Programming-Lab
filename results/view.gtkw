@@ -1,0 +1,21 @@
+[size] 1520 347
+[pos] 20 20
+*-22.89578688 12300000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[timestart] 0
+[sst_width] 1
+[signals_width] 295
+[sst_expanded] 0
+@200
+-Stimulus
+@28
+logic.PD2_button_n
+@200
+-ATmega328P output pins
+@28
+logic.PB0_edge_irq
+@28
+logic.PB1_timer_irq
+@28
+logic.PB2_heartbeat
+@28
+logic.PB5_led

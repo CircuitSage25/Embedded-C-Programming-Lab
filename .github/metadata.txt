@@ -1,0 +1,2 @@
+Embedded C programming projects covering GPIO, timers, interrupts, bitwise operations and peripheral control for microcontroller applications.
+embedded-c atmega328p avr avr-gcc simavr interrupts gpio timers microcontroller

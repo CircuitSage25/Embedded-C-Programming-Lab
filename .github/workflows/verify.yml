@@ -1,0 +1,31 @@
+name: AVR firmware and interrupt simulation
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc make gcc-avr avr-libc libsimavr-dev libelf-dev
+      - name: Run the regression and negative control
+        run: |
+          make check
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat build/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-evidence
+          retention-days: 7
+          path: |
+            build/*.log
+            build/*.txt
+            build/*.vcd
